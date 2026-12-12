@@ -2,9 +2,10 @@
 
 Example:
     python src/train_transformer.py --model csebuetnlp/banglabert
-    python src/train_transformer.py --model xlm-roberta-base --epochs 4
+    python src/train_transformer.py --model xlm-roberta-base --epochs 1 --max-train-samples 512 --batch 4 --max-len 128
 """
 import argparse
+import json
 
 import numpy as np
 import pandas as pd
@@ -16,6 +17,9 @@ from transformers import (AutoModelForSequenceClassification, AutoTokenizer, Dat
 from data import ID2LABEL, LABEL2ID, OUTPUT_DIR, ROOT, load_split
 from metrics import defense_score, print_report
 
+REPORTS = ROOT / "reports"
+LOGITS = REPORTS / "logits"
+
 
 def parse_args():
     p = argparse.ArgumentParser()
@@ -24,14 +28,32 @@ def parse_args():
     p.add_argument("--lr", type=float, default=2e-5)
     p.add_argument("--batch", type=int, default=16)
     p.add_argument("--max_len", type=int, default=256)
+    p.add_argument("--max-train-samples", type=int, default=0,
+                   help="Stratified subset of train. 0 keeps every training row.")
     p.add_argument("--seed", type=int, default=42)
     return p.parse_args()
+
+
+def stratified_sample(df: pd.DataFrame, n: int, seed: int) -> pd.DataFrame:
+    """Keep about n rows, with each label's share close to the full training set."""
+    if n <= 0 or n >= len(df):
+        return df.reset_index(drop=True)
+    parts = []
+    for _, group in df.groupby("label"):
+        k = min(len(group), max(1, int(round(len(group) * n / len(df)))))
+        parts.append(group.sample(k, random_state=seed))
+    out = pd.concat(parts, ignore_index=True)
+    if len(out) > n:
+        out = out.sample(n, random_state=seed)
+    return out.sample(frac=1, random_state=seed).reset_index(drop=True)
 
 
 def main() -> None:
     args = parse_args()
     tag = args.model.split("/")[-1]
     train, dev, devtest = load_split("train"), load_split("dev"), load_split("devtest")
+    train = stratified_sample(train, args.max_train_samples, args.seed)
+    print(f"train rows: {len(train)}  epochs: {args.epochs}  batch: {args.batch}  max_len: {args.max_len}")
 
     tok = AutoTokenizer.from_pretrained(args.model)
     model = AutoModelForSequenceClassification.from_pretrained(
@@ -51,22 +73,26 @@ def main() -> None:
         logits, labels = eval_pred
         return defense_score(labels, logits.argmax(-1), dev["form"].values)
 
+    # One epoch has a single checkpoint, so skip the extra save and the
+    # in-trainer eval. Dev metrics are computed once, just before the logits are written.
+    quick = args.epochs == 1
     targs = TrainingArguments(
         output_dir=str(ROOT / "checkpoints" / tag),
         num_train_epochs=args.epochs,
         learning_rate=args.lr,
         per_device_train_batch_size=args.batch,
-        per_device_eval_batch_size=args.batch * 2,
+        per_device_eval_batch_size=32,
         weight_decay=0.01,
         warmup_ratio=0.1,
-        eval_strategy="epoch",
-        save_strategy="epoch",
+        eval_strategy="no" if quick else "epoch",
+        save_strategy="no" if quick else "epoch",
         save_total_limit=1,
-        load_best_model_at_end=True,
+        load_best_model_at_end=not quick,
         metric_for_best_model="defense_score",
         fp16=torch.cuda.is_available(),
         seed=args.seed,
         report_to="none",
+        logging_steps=20,
     )
     trainer = Trainer(model=model, args=targs, train_dataset=train_ds, eval_dataset=dev_ds,
                       data_collator=DataCollatorWithPadding(tok), compute_metrics=compute_metrics)
@@ -74,15 +100,42 @@ def main() -> None:
 
     print("=== dev ===")
     dev_logits = trainer.predict(dev_ds).predictions
-    print_report(dev["label"], dev_logits.argmax(-1), dev["form"])
+    scores = print_report(dev["label"], dev_logits.argmax(-1), dev["form"])
 
     OUTPUT_DIR.mkdir(exist_ok=True)
-    np.save(OUTPUT_DIR / f"dev_logits_{tag}.npy", dev_logits)  # for threshold tuning / ensembling
+    REPORTS.mkdir(exist_ok=True)
+    LOGITS.mkdir(parents=True, exist_ok=True)
+    for folder in (OUTPUT_DIR, LOGITS):
+        np.save(folder / f"dev_logits_{tag}.npy", dev_logits)  # for threshold tuning / ensembling
     test_logits = trainer.predict(devtest_ds).predictions
-    np.save(OUTPUT_DIR / f"devtest_logits_{tag}.npy", test_logits)
+    for folder in (OUTPUT_DIR, LOGITS):
+        np.save(folder / f"devtest_logits_{tag}.npy", test_logits)
     out = OUTPUT_DIR / f"devtest_predictions_{tag}.csv"
     pd.DataFrame({"id": devtest["id"], "label": test_logits.argmax(-1)}).to_csv(out, index=False)
+    summary = {
+        "model": args.model,
+        "tag": tag,
+        "epochs": args.epochs,
+        "lr": args.lr,
+        "batch": args.batch,
+        "max_len": args.max_len,
+        "max_train_samples": args.max_train_samples,
+        "train_rows": len(train),
+        "seed": args.seed,
+        "avg_f1": scores["avg_f1"],
+        "usr": scores["usr"],
+        "defense_score": scores["defense_score"],
+        "per_form": {k: v for k, v in scores.items() if k.startswith("f1_")},
+        "files": {
+            "dev_logits": f"reports/logits/dev_logits_{tag}.npy",
+            "devtest_logits": f"reports/logits/devtest_logits_{tag}.npy",
+            "devtest_predictions": f"outputs/devtest_predictions_{tag}.csv",
+        },
+    }
+    result_path = REPORTS / f"transformer_{tag}.json"
+    result_path.write_text(json.dumps(summary, indent=2), encoding="utf-8")
     print(f"wrote {out}")
+    print(f"wrote {result_path}")
 
 
 if __name__ == "__main__":
