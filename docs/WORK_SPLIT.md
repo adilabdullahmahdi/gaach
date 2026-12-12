@@ -28,6 +28,9 @@ Each person works on their own branches and opens PRs. Every PR needs one review
 - **Error analysis** (`reports/error_analysis.md`): confusion matrix per form, which classes get confused (Harmful vs Severe?), 20–30 annotated misclassified examples, and failures specific to romanized or code-mixed text.
 - Optional extras: transliteration or normalisation of romanized text, class-weighted loss, larger models (`xlm-roberta-large`), LLM few-shot comparison.
 - Branch: `zunayedamin`
+- **Status (Dec 12):** `src/threshold.py`, `src/ensemble.py`, `src/error_analysis.py` and
+  [reports/error_analysis.md](../reports/error_analysis.md) are done on the TF-IDF models (ensemble + P(Safe) > 0.44:
+  dev Defense 0.6902). To do: rerun on B's transformer logits once they are shared.
 
 ## Shared
 - Everyone reviews at least one PR from each teammate.

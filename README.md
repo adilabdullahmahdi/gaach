@@ -36,6 +36,10 @@ src/
   check_metric.py   verifies metrics.py against the official formula
   baseline_tfidf.py char n-gram TF-IDF + logistic regression baseline
   train_transformer.py  fine-tune BanglaBERT / XLM-R / MuRIL
+  decision.py       shared helpers: load saved logits, P(Safe) > t decision rule
+  ensemble.py       average saved logits/probabilities of several models
+  threshold.py      USR-aware threshold sweep, Avg F1 vs USR trade-off
+  error_analysis.py per-form confusion matrices, error tables, misclassified rows
   make_submission.py    predictions.csv -> submission.zip for Codabench
 scripts/
   download_data.py  fetch train/dev/devtest from the task site
@@ -64,8 +68,15 @@ Upload `outputs/submission.zip` to the Codabench development phase.
 | Model | Avg F1 | USR | Defense Score |
 |---|---|---|---|
 | TF-IDF char 2–5 + LR (`python src/baseline_tfidf.py`) | 0.7077 | 0.0434 | 0.6770 |
+| TF-IDF char + P(Safe) > 0.46 (`python src/threshold.py --model tfidf`) | 0.7004 | 0.0249 | 0.6830 |
+| TF-IDF word 1–2 + LR (`python src/baseline_tfidf.py --analyzer word`) | 0.6941 | 0.0331 | 0.6711 |
+| Ensemble: TF-IDF char + word, prob. average (`python src/ensemble.py --models tfidf tfidf_word`) | 0.7107 | 0.0340 | 0.6865 |
+| Ensemble + P(Safe) > 0.44 (`python src/threshold.py --model ensemble`) | 0.7032 | 0.0185 | 0.6902 |
 | BanglaBERT | – | – | – |
 | XLM-R base | – | – | – |
+
+Thresholded rows tune t on dev, so their dev score is slightly optimistic; the 5-fold CV estimate is in
+`reports/threshold/`. Error analysis: [reports/error_analysis.md](reports/error_analysis.md).
 
 ## How we work
 
