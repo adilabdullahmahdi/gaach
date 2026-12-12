@@ -1,0 +1,26 @@
+{
+  "model": "xlm-roberta-base",
+  "tag": "xlm-roberta-base-smoke64",
+  "epochs": 1,
+  "lr": 2e-05,
+  "batch": 4,
+  "max_len": 64,
+  "max_train_samples": 64,
+  "train_rows": 64,
+  "dev_rows": 128,
+  "devtest_rows": 128,
+  "seed": 42,
+  "avg_f1": 0.12708747444090596,
+  "usr": 1.0,
+  "defense_score": 0.0,
+  "per_form": {
+    "f1_bangla": 0.12295081967213115,
+    "f1_codemixed": 0.10576923076923077,
+    "f1_romanized": 0.15254237288135594
+  },
+  "files": {
+    "dev_logits": "reports/logits/dev_logits_xlm-roberta-base-smoke64.npy",
+    "devtest_logits": "reports/logits/devtest_logits_xlm-roberta-base-smoke64.npy",
+    "devtest_predictions": "outputs/devtest_predictions_xlm-roberta-base-smoke64.csv"
+  }
+}

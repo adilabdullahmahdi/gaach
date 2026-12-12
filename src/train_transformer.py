@@ -2,10 +2,12 @@
 
 Example:
     python src/train_transformer.py --model csebuetnlp/banglabert
-    python src/train_transformer.py --model xlm-roberta-base --epochs 1 --max-train-samples 512 --batch 4 --max-len 128
+    python src/train_transformer.py --model xlm-roberta-base --epochs 1 --max-train-samples 512 --batch 4 --max_len 128
+    python src/train_transformer.py --model xlm-roberta-base --tag xlm-roberta-base-smoke64 --epochs 1 --max-train-samples 64 --max-dev-samples 128 --max-devtest-samples 128 --batch 4 --max_len 64
 """
 import argparse
 import json
+import math
 
 import numpy as np
 import pandas as pd
@@ -24,12 +26,17 @@ LOGITS = REPORTS / "logits"
 def parse_args():
     p = argparse.ArgumentParser()
     p.add_argument("--model", default="csebuetnlp/banglabert")
+    p.add_argument("--tag", help="Output tag; defaults to the model name.")
     p.add_argument("--epochs", type=int, default=3)
     p.add_argument("--lr", type=float, default=2e-5)
     p.add_argument("--batch", type=int, default=16)
     p.add_argument("--max_len", type=int, default=256)
     p.add_argument("--max-train-samples", type=int, default=0,
                    help="Stratified subset of train. 0 keeps every training row.")
+    p.add_argument("--max-dev-samples", type=int, default=0,
+                   help="Stratified subset of dev for quick runs. 0 keeps every dev row.")
+    p.add_argument("--max-devtest-samples", type=int, default=0,
+                   help="Subset of devtest for quick runs. 0 keeps every devtest row.")
     p.add_argument("--seed", type=int, default=42)
     return p.parse_args()
 
@@ -50,10 +57,14 @@ def stratified_sample(df: pd.DataFrame, n: int, seed: int) -> pd.DataFrame:
 
 def main() -> None:
     args = parse_args()
-    tag = args.model.split("/")[-1]
+    tag = args.tag or args.model.split("/")[-1]
     train, dev, devtest = load_split("train"), load_split("dev"), load_split("devtest")
     train = stratified_sample(train, args.max_train_samples, args.seed)
-    print(f"train rows: {len(train)}  epochs: {args.epochs}  batch: {args.batch}  max_len: {args.max_len}")
+    dev = stratified_sample(dev, args.max_dev_samples, args.seed)
+    if 0 < args.max_devtest_samples < len(devtest):
+        devtest = devtest.sample(args.max_devtest_samples, random_state=args.seed).reset_index(drop=True)
+    print(f"train rows: {len(train)}  dev rows: {len(dev)}  devtest rows: {len(devtest)}  "
+          f"epochs: {args.epochs}  batch: {args.batch}  max_len: {args.max_len}")
 
     tok = AutoTokenizer.from_pretrained(args.model)
     model = AutoModelForSequenceClassification.from_pretrained(
@@ -76,6 +87,7 @@ def main() -> None:
     # One epoch has a single checkpoint, so skip the extra save and the
     # in-trainer eval. Dev metrics are computed once, just before the logits are written.
     quick = args.epochs == 1
+    warmup_steps = math.ceil(len(train_ds) / args.batch * args.epochs * 0.1)
     targs = TrainingArguments(
         output_dir=str(ROOT / "checkpoints" / tag),
         num_train_epochs=args.epochs,
@@ -83,7 +95,7 @@ def main() -> None:
         per_device_train_batch_size=args.batch,
         per_device_eval_batch_size=32,
         weight_decay=0.01,
-        warmup_ratio=0.1,
+        warmup_steps=warmup_steps,
         eval_strategy="no" if quick else "epoch",
         save_strategy="no" if quick else "epoch",
         save_total_limit=1,
@@ -121,6 +133,8 @@ def main() -> None:
         "max_len": args.max_len,
         "max_train_samples": args.max_train_samples,
         "train_rows": len(train),
+        "dev_rows": len(dev),
+        "devtest_rows": len(devtest),
         "seed": args.seed,
         "avg_f1": scores["avg_f1"],
         "usr": scores["usr"],
