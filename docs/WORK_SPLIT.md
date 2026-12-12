@@ -1,28 +1,28 @@
 # Work split (3 members)
 
-Replace the placeholders with names and GitHub usernames.
 Each person works on their own branches and opens PRs. Every PR needs one review from a teammate.
 
 | | Member A | Member B | Member C |
 |---|---|---|---|
-| Name / GitHub | _____ | _____ | _____ |
+| GitHub | [@adilabdullahmahdi](https://github.com/adilabdullahmahdi) | [@notsafin26](https://github.com/notsafin26) | [@zunayedamin-byte](https://github.com/zunayedamin-byte) |
 | Role | Data, EDA & evaluation | Baselines & transformer training | Model improvement & error analysis |
 
-## Member A — Data, EDA & evaluation pipeline
+## Member A (@adilabdullahmahdi) — Data, EDA & evaluation pipeline
 - Register the team on Codabench. **One account submits for the whole team.**
 - Own `scripts/download_data.py`, `src/data.py`, `src/metrics.py`. Check that our Defense Score matches the starter notebook on the same predictions.
 - Run `src/eda.py`. Write up findings in `reports/eda/README.md`: class balance, balance per form, text lengths, romanized/code-mixed quirks, duplicates or leakage between train and dev.
 - Own `src/make_submission.py` and every Codabench upload. Keep a log of submissions (date, model, score) in `reports/submissions.md`.
-- Branches: `a/eda`, `a/metrics-check`, `a/submissions-log`
+- Branch: `a/eda-metrics-submission`
+- **Status (Dec 12):** data download, EDA, metric check, submission script and log are done. See [reports/task_a_report.md](../reports/task_a_report.md). CodaBench registration and the first upload are still open.
 
-## Member B — Baselines & transformer fine-tuning
+## Member B (@notsafin26) — Baselines & transformer fine-tuning
 - Run `src/baseline_tfidf.py`. Tune the n-gram range, C and class weights. Record dev scores in the README table.
 - Fine-tune **BanglaBERT** (`csebuetnlp/banglabert`) with `src/train_transformer.py` on Colab or Kaggle GPU. This is the main Submission 1 baseline.
 - Then try `xlm-roberta-base` and `google/muril-base-cased`, which may handle romanized and code-mixed text better.
 - Save dev and devtest logits (the script does this automatically) and share them with C.
 - Branches: `b/tfidf`, `b/banglabert`, `b/xlmr-muril`
 
-## Member C — Improvements & error analysis (Submission 2)
+## Member C (@zunayedamin-byte) — Improvements & error analysis (Submission 2)
 - **USR-aware decision rule:** USR multiplies the whole score, so tune a rule on dev logits such as "predict Safe only if P(Safe) > t". Report the Avg F1 vs USR trade-off.
 - **Ensembling:** average the logits of B's models (and TF-IDF probabilities).
 - **Error analysis** (`reports/error_analysis.md`): confusion matrix per form, which classes get confused (Harmful vs Severe?), 20–30 annotated misclassified examples, and failures specific to romanized or code-mixed text.

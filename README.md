@@ -33,6 +33,7 @@ src/
   data.py           loading helpers
   metrics.py        Defense Score, per-form F1, USR
   eda.py            dataset statistics and plots -> reports/eda/
+  check_metric.py   verifies metrics.py against the official formula
   baseline_tfidf.py char n-gram TF-IDF + logistic regression baseline
   train_transformer.py  fine-tune BanglaBERT / XLM-R / MuRIL
   make_submission.py    predictions.csv -> submission.zip for Codabench
@@ -62,7 +63,7 @@ Upload `outputs/submission.zip` to the Codabench development phase.
 
 | Model | Avg F1 | USR | Defense Score |
 |---|---|---|---|
-| TF-IDF + LR | – | – | – |
+| TF-IDF char 2–5 + LR (`python src/baseline_tfidf.py`) | 0.7077 | 0.0434 | 0.6770 |
 | BanglaBERT | – | – | – |
 | XLM-R base | – | – | – |
 

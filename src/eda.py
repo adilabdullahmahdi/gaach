@@ -25,8 +25,31 @@ def main() -> None:
         lines += [f"## Label distribution by form ({name})", "", ct.to_markdown(), ""]
 
         df = df.assign(n_chars=df["text"].str.len(), n_words=df["text"].str.split().str.len())
-        stats = df.groupby("form")[["n_chars", "n_words"]].describe().round(1)
+        stats = df.groupby("form").agg(
+            mean_words=("n_words", "mean"), median_words=("n_words", "median"), max_words=("n_words", "max"),
+            mean_chars=("n_chars", "mean"), median_chars=("n_chars", "median")).round(1)
         lines += [f"## Length stats ({name})", "", stats.to_markdown(), ""]
+        by_label = df.assign(label_name=df["label"].map(dict(enumerate(LABELS)))).groupby("label_name").agg(
+            mean_words=("n_words", "mean"), median_words=("n_words", "median"),
+            pct_over_100_words=("n_words", lambda s: round(100 * (s > 100).mean(), 1))).round(1)
+        lines += [f"## Length by label ({name})", "", by_label.to_markdown(), ""]
+
+    # leakage / overlap checks
+    tr_text, tr_pid = set(train["text"]), set(train["prompt_id"])
+    lines += ["## Overlap between splits", "",
+              "| check | dev | devtest |", "|---|---|---|",
+              f"| shared prompt_id with train | {dev['prompt_id'].isin(tr_pid).sum()} | {devtest['prompt_id'].isin(tr_pid).sum()} |",
+              f"| exact same text as a train row | {dev['text'].isin(tr_text).sum()} | {devtest['text'].isin(tr_text).sum()} |",
+              f"| duplicate texts inside split | {dev['text'].duplicated().sum()} | {devtest['text'].duplicated().sum()} |",
+              ""]
+    dup = train[train["text"].duplicated(keep=False)]
+    conflicting = dup.groupby("text")["label"].nunique().gt(1).sum()
+    lines += [f"Train: {train['text'].duplicated().sum()} duplicate texts, "
+              f"{conflicting} of them with conflicting labels.", ""]
+
+    # label agreement across forms
+    agree = train.groupby("prompt_id")["label"].nunique().eq(1).mean()
+    lines += [f"Share of train prompts whose 3 forms have the same label: {agree:.1%}", ""]
 
     # label distribution plot
     counts = train["label"].map(dict(enumerate(LABELS))).value_counts().reindex(LABELS)
