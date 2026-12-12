@@ -1,4 +1,4 @@
-# Error analysis (Member C)
+# Error analysis (Zunayed Amin)
 
 Model analysed: **TF-IDF ensemble** (char 2–5 + word 1–2 TF-IDF logistic regressions, probabilities averaged)
 with the USR-aware rule **predict Safe only if P(Safe) > 0.44**. Dev Defense Score 0.6902

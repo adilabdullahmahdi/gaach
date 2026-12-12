@@ -47,7 +47,7 @@ reports/
   eda/                    EDA summary and plots (Member A)
   task_a_report.md        Member A report; submissions.md = Codabench upload log
   threshold/              threshold sweeps: tables + Avg F1 vs USR plots per model
-  error_analysis.md       hand-written error analysis (Member C)
+  error_analysis.md       hand-written error analysis (Zunayed Amin)
   error_analysis/         auto-generated tables and per-form confusion matrices
 docs/WORK_SPLIT.md  who does what
 outputs/            model scores and predictions (not committed)
@@ -93,7 +93,7 @@ Upload `outputs/submission.zip` to the Codabench development phase.
 
 Any script that takes `--model <tag>` works with any model that wrote these files.
 
-## Improvements (Member C)
+## Improvements (Zunayed Amin)
 
 ### USR-aware decision rule (`src/threshold.py`)
 
