@@ -20,14 +20,14 @@ Each person works on their own branches and opens PRs. Every PR needs one review
 - Fine-tune **BanglaBERT** (`csebuetnlp/banglabert`) with `src/train_transformer.py` on Colab or Kaggle GPU. This is the main Submission 1 baseline.
 - Then try `xlm-roberta-base` and `google/muril-base-cased`, which may handle romanized and code-mixed text better.
 - Save dev and devtest logits (the script does this automatically) and share them with C.
-- Branches: `b/tfidf`, `b/banglabert`, `b/xlmr-muril`
+- Branch: `safin24101073`
 
 ## Member C (@zunayedamin-byte) — Improvements & error analysis (Submission 2)
 - **USR-aware decision rule:** USR multiplies the whole score, so tune a rule on dev logits such as "predict Safe only if P(Safe) > t". Report the Avg F1 vs USR trade-off.
 - **Ensembling:** average the logits of B's models (and TF-IDF probabilities).
 - **Error analysis** (`reports/error_analysis.md`): confusion matrix per form, which classes get confused (Harmful vs Severe?), 20–30 annotated misclassified examples, and failures specific to romanized or code-mixed text.
 - Optional extras: transliteration or normalisation of romanized text, class-weighted loss, larger models (`xlm-roberta-large`), LLM few-shot comparison.
-- Branches: `c/threshold`, `c/ensemble`, `c/error-analysis`
+- Branch: `zunayedamin`
 
 ## Shared
 - Everyone reviews at least one PR from each teammate.
