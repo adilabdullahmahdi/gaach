@@ -12,7 +12,7 @@ Each person works on their own branches and opens PRs. Every PR needs one review
 - Own `scripts/download_data.py`, `src/data.py`, `src/metrics.py`. Check that our Defense Score matches the starter notebook on the same predictions.
 - Run `src/eda.py`. Write up findings in `reports/eda/README.md`: class balance, balance per form, text lengths, romanized/code-mixed quirks, duplicates or leakage between train and dev.
 - Own `src/make_submission.py` and every Codabench upload. Keep a log of submissions (date, model, score) in `reports/submissions.md`.
-- Branch: `a/eda-metrics-submission`
+- Branch: `adilabdullah`
 - **Status (Dec 12):** data download, EDA, metric check, submission script and log are done. See [reports/task_a_report.md](../reports/task_a_report.md). CodaBench registration and the first upload are still open.
 
 ## Member B (@notsafin26) — Baselines & transformer fine-tuning

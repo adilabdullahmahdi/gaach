@@ -1,6 +1,6 @@
 # Member A report: data, EDA and evaluation
 
-Owner: @adilabdullahmahdi · Branch: `a/eda-metrics-submission`
+Owner: @adilabdullahmahdi · Branch: `adilabdullah`
 
 ## 1. Data
 
