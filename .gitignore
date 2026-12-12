@@ -1,0 +1,24 @@
+# data and artifacts
+data/*
+!data/.gitkeep
+outputs/
+checkpoints/
+*.zip
+*.pt
+*.bin
+*.safetensors
+wandb/
+
+# python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.ipynb_checkpoints/
+.env
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
